@@ -3,8 +3,6 @@
 monad_chain_id: 143
 monad_network_name: "mainnet"
 monad_version: "0.16.5"
-# gate fires only when equal to monad_version; change only for a release needing monad-mpt --upgrade
-triedb_migration_version: "0.15.1"
 # MONAD_TEN activated 2026-09-02 14:30 UTC (unix 1788359400); Phase C done 2026-09-09, so
 # the node is page-only. Left commented: its only consumer is the fork-readiness reminder,
 # which would otherwise print an already-passed deadline.

@@ -36,18 +36,6 @@
       changed_when: false
       failed_when: false
 
-    - name: Check triedb migration marker
-      stat:
-        path: "{{ monad_home }}/.triedb-migrated-{{ monad_version }}"
-      register: triedb_migration_marker
-
-    - name: Determine if triedb migration is needed
-      set_fact:
-        migration_needed: >-
-          {{ (triedb_migration_version | default('') | length > 0)
-             and (monad_version == triedb_migration_version)
-             and not triedb_migration_marker.stat.exists }}
-
     - name: Skip if already at target version
       block:
         - debug:
@@ -56,7 +44,6 @@
       when:
         - installed_version.rc == 0
         - installed_version.stdout == monad_version
-        - not (migration_needed | bool)
         - not (force_upgrade | default(false) | bool)
 
     - name: Check key dir exists before backup
@@ -111,39 +98,6 @@
         - stop_result is failed
         - "'Could not find the requested service' not in (stop_result.msg | default(''))"
       register: stop_result
-
-    - name: TrieDB migration (hardfork; runs once while services are stopped)
-      when:
-        - migration_needed | bool
-        - not ansible_check_mode
-      block:
-        - name: Assert no process holds triedb open before migration
-          shell: |
-            if command -v fuser >/dev/null 2>&1; then
-              fuser {{ triedb_config.path }} 2>/dev/null && exit 1 || exit 0
-            else
-              lsof {{ triedb_config.path }} 2>/dev/null && exit 1 || exit 0
-            fi
-          register: triedb_holders_pre_migration
-          changed_when: false
-          failed_when: triedb_holders_pre_migration.rc != 0
-
-        - name: Run triedb metadata migration
-          command: "monad-mpt --storage {{ triedb_config.path }} --upgrade"
-          register: triedb_migration_result
-          failed_when: triedb_migration_result.rc != 0
-
-        - name: Show migration output
-          debug:
-            var: triedb_migration_result.stdout_lines
-
-        - name: Write migration marker
-          copy:
-            dest: "{{ monad_home }}/.triedb-migrated-{{ monad_version }}"
-            content: "migrated to {{ monad_version }} at {{ ansible_date_time.iso8601 }}\n"
-            owner: "{{ monad_user }}"
-            group: "{{ monad_group }}"
-            mode: '0644'
 
     - name: Reset failed state and restart counter before liveness gate
       command: "systemctl reset-failed {{ service_identifier }}"
