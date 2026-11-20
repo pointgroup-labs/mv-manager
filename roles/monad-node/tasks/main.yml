@@ -11,11 +11,8 @@
     mode: '0755'
   tags: [monad, install]
 
-# `copy` is already idempotent on checksum — no `when:` guard. This task MUST
-# re-run after key expiry refresh so we can ship a new bytes on the next run
-# (Category Labs key D9FA4D9BB7CD9328005E26980802DFD2634AE7F0 was re-signed
-# 2026-05-22 after a 2-day expiry blackout; without re-copying, hosts would
-# stay stuck on EXPKEYSIG apt errors forever).
+# No `when:` guard: re-copying on checksum change is how a re-signed or rotated
+# key reaches hosts that already have one (2026-05 EXPKEYSIG blackout).
 - name: Install Category Labs GPG key
   copy:
     src: category-labs.gpg
