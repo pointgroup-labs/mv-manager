@@ -2,11 +2,10 @@
 # Testnet-specific configuration
 monad_chain_id: 10143
 monad_network_name: "testnet"
-monad_version: "0.16.5"
-# stays 0.15.2: keeps the migration gate off. v0.16.5 docs show only `monad-mpt --grow`,
-# an optional step after extending /dev/triedb in place — not part of the upgrade.
+monad_version: "0.16.7"
+# gate fires only when equal to monad_version
 triedb_migration_version: "0.15.2"
-# unset: MONAD_TEN (MIP-8 Phase B) activated 2026-08-12 14:30 UTC and v0.16.5 is not a fork
+# unset: MONAD_TEN (MIP-8 Phase B) activated 2026-08-12 14:30 UTC; only consumer is the fork reminder
 # hardfork_round: 1786545000
 monad_snapshot_url: "https://d1v5yevi7k4blc.cloudfront.net"
 monad_validators_config_url: "https://bucket.monadinfra.com/validators/testnet/validators.toml"
