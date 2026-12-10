@@ -360,9 +360,15 @@ if [ -f "$LOG" ]; then
             fi
         fi
 
-        # Peers from keepalive packets
-        peers=$(echo "$log_tail" | grep -oP 'remote_addr":"\K[^:]+' | sort -u | wc -l) || peers=0
-        [ "$peers" -gt 0 ] && printf "$(lbl Peers) %d\n" "$peers"
+        # Log-derived counts collapsed on v0.17.0 (keepalive lines fell 16x: 134 -> 16 for 195 real
+        # peers); no awk `exit`, it would SIGPIPE curl and pipefail would discard the value
+        peers=$(curl -s --connect-timeout 2 http://127.0.0.1:9143/metrics 2>/dev/null \
+                | awk '/^monad_peer_disc_num_peers[ {]/ {v = int($NF)} END {if (v != "") print v}') || peers=""
+        if [ -n "$peers" ]; then
+            peer_color="$G"
+            [ "$peers" -eq 0 ] && peer_color="$R"
+            printf "$(lbl Peers) ${peer_color}%d${N}\n" "$peers"
+        fi
 
         # Proposals (we were leader)
         proposals=$(echo "$log_tail" | grep -c "proposal stats") || proposals=0
