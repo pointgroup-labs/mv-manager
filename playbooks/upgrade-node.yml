@@ -87,6 +87,11 @@
         name: "{{ item | regex_replace('=.*$', '') }}"
         selection: hold
       loop: "{{ monad_packages }}"
+      register: hold_result
+      # --check installs nothing, so a package new in this release is not there to hold
+      failed_when:
+        - hold_result is failed
+        - not (ansible_check_mode and 'Failed to find package' in (hold_result.msg | default('')))
 
     - name: Stop services (now that new binaries are on disk)
       systemd:
