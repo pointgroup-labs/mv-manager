@@ -43,16 +43,17 @@
 # =============================================================================
 # INSTALL MONAD PACKAGES
 # =============================================================================
-- name: Install monad package
+- name: Install monad packages
   apt:
-    name: "monad={{ monad_version }}"
+    name: "{{ monad_packages }}"
     state: present
   tags: [monad, install]
 
-- name: Hold monad package version
+- name: Hold monad package versions
   dpkg_selections:
-    name: monad
+    name: "{{ item | regex_replace('=.*$', '') }}"
     selection: hold
+  loop: "{{ monad_packages }}"
   tags: [monad, install]
 
 - name: Disable package-shipped monad-bft service (we manage our own)

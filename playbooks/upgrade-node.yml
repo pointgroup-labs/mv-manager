@@ -72,19 +72,21 @@
     # live processes are unaffected). This shrinks the no-voting window from
     # ~apt-install duration (10–30s on a busy disk) down to just the systemd
     # cycle (~2–3s). The monad package's own monad-bft.service is masked by
-    # the monad-node role, and our consensus/execution/rpc units are not
-    # owned by the package, so dpkg postinst will not touch live services.
-    - name: Upgrade monad package (binaries swap in place; live services unaffected)
+    # the monad-node role, and our consensus/execution units are not owned by
+    # the package. monad-services' postinst starts (restarts, on its upgrades)
+    # monad-rpc.service, which resolves to our /etc unit.
+    - name: Upgrade monad packages (binaries swap in place; live services unaffected)
       apt:
-        name: "monad={{ monad_version }}"
+        name: "{{ monad_packages }}"
         state: present
         update_cache: yes
         allow_change_held_packages: yes
 
-    - name: Hold monad package version
+    - name: Hold monad package versions
       dpkg_selections:
-        name: monad
+        name: "{{ item | regex_replace('=.*$', '') }}"
         selection: hold
+      loop: "{{ monad_packages }}"
 
     - name: Stop services (now that new binaries are on disk)
       systemd:
@@ -168,16 +170,17 @@
     - name: Post-upgrade verification (skipped in --check)
       when: not ansible_check_mode
       block:
-        - name: Verify running monad-rpc version matches target
-          command: monad-rpc -V
-          register: monad_rpc_version
+        # monad-rpc from monad-services prints an empty tag; monad-node carries the release tag
+        - name: Verify installed monad-node version matches target
+          command: monad-node -V
+          register: monad_node_version
           changed_when: false
-          failed_when: ("v" ~ monad_version) not in (monad_rpc_version.stdout ~ monad_rpc_version.stderr)
+          failed_when: ("v" ~ monad_version) not in (monad_node_version.stdout ~ monad_node_version.stderr)
 
         - name: Fork-readiness reminder
           debug:
             msg:
-              - "Running: {{ (monad_rpc_version.stdout ~ monad_rpc_version.stderr) | trim }}"
+              - "Running: {{ (monad_node_version.stdout ~ monad_node_version.stderr) | trim }}"
               - "Node must be healthy on v{{ monad_version }} before round {{ hardfork_round | default('N/A') }} ({{ monad_network_name }} hardfork)."
 
         - name: Collect node status (monad-status)

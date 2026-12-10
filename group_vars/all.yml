@@ -57,6 +57,8 @@ monad_statesync_socket: "{{ monad_socket_dir }}/statesync.sock"
 
 # Monad release and network
 monad_version: "0.14.0"
+# monad>=0.17.0 neither ships monad-rpc nor depends on monad-services: install both together
+monad_packages: "{{ ['monad=' ~ monad_version] + (['monad-services=' ~ monad_services_version] if monad_services_version is defined else []) }}"
 monad_bft_repo: "https://github.com/monad-developers/monad-bft.git"
 monad_bft_version: "main"
 monad_source_url: "https://pkg.category.xyz"
