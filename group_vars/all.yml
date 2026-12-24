@@ -41,6 +41,8 @@ monad_directories:
   - "{{ monad_home }}/backups"
   - "{{ monad_home }}/scripts"
 
+migrated_away_dropin: "/etc/systemd/system/{{ service_identifier }}.service.d/migrated-away.conf"
+
 monad_log_file: "{{ monad_logs_dir }}/{{ service_identifier }}.log"
 monad_node_config_file: "{{ monad_config_dir }}/node.toml"
 monad_validators_config_file: "{{ monad_validators_dir }}/validators.toml"

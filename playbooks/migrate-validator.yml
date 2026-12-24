@@ -86,9 +86,33 @@
         - "'Unable to find' not in (fetch_staking.msg | default(''))"
         - "'file not found' not in (fetch_staking.msg | default('') | lower)"
 
+    # `disabled` is not enough: `make start` and `make deploy` re-enable the unit, and deploy
+    # recreates deleted keystores from the vault IKM. The assertion fails every start while
+    # the file exists. `mask` cannot be used on a unit file that lives in /etc.
+    - name: Create consensus drop-in directory
+      file:
+        path: "{{ migrated_away_dropin | dirname }}"
+        state: directory
+        mode: '0755'
+
+    - name: Block consensus from starting on old node
+      copy:
+        content: |
+          # {{ old_node }} was migrated to {{ new_node }}, which now signs with these keys.
+          # Starting consensus here would double-sign. To undo, stop {{ new_node }} first,
+          # then delete this file and run: systemctl daemon-reload
+          [Unit]
+          AssertPathExists=!{{ migrated_away_dropin }}
+        dest: "{{ migrated_away_dropin }}"
+        mode: '0644'
+
+    - name: Load the block
+      systemd:
+        daemon_reload: yes
+
     - name: Old node stopped
       debug:
-        msg: "Services stopped on {{ old_node }} ({{ ansible_host }}). Keys fetched to {{ migration_stage_dir }}."
+        msg: "Services stopped and consensus blocked on {{ old_node }} ({{ ansible_host }}). Keys fetched to {{ migration_stage_dir }}."
 
 # =============================================================================
 # PLAY 2: Swap keys and restart new node
@@ -256,6 +280,15 @@
       loop_control:
         label: "{{ item.path }}"
 
+    - name: Lift the block left by an earlier migration off this node
+      file:
+        path: "{{ migrated_away_dropin }}"
+        state: absent
+
+    - name: Reload systemd units
+      systemd:
+        daemon_reload: yes
+
     - name: Start services
       systemd:
         name: "{{ item }}"
@@ -324,7 +357,7 @@
       debug:
         msg: |
           Migration complete!
-          Old node ({{ old_node }}): services STOPPED
+          Old node ({{ old_node }}): services STOPPED, consensus blocked by {{ migrated_away_dropin }}
           New node ({{ new_node }}): {{ svc.status.ActiveState }}
           RPC: http://{{ ansible_host }}:{{ monad_rpc_port }}
 
