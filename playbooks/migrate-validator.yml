@@ -40,9 +40,6 @@
     - name: Compute migration staging dir on controller
       set_fact:
         migration_stage_dir: "{{ lookup('env', 'HOME') }}/.mv-manager/migrations/{{ lookup('pipe', 'date +%s') }}"
-      delegate_to: localhost
-      delegate_facts: true
-      run_once: true
 
     - name: Stop services on old node
       systemd:
@@ -107,9 +104,9 @@
     - ../group_vars/{{ env }}.yml
 
   tasks:
-    - name: Read migration staging dir from controller facts
+    - name: Read migration staging dir from old node facts
       set_fact:
-        migration_stage_dir: "{{ hostvars['localhost']['migration_stage_dir'] | default('') }}"
+        migration_stage_dir: "{{ hostvars[old_node]['migration_stage_dir'] | default('') }}"
       run_once: true
 
     - name: Assert staging dir was propagated from Play 1
